@@ -6,9 +6,11 @@ import {
   Bookmark,
   CheckCircle2,
   Clock,
+  Code2,
   Flame,
   Grid,
   HelpCircle,
+  Lightbulb,
   SkipForward,
   Sparkles,
   Volume2,
@@ -59,6 +61,9 @@ export const SwipeQuizPlayer: React.FC<SwipeQuizPlayerProps> = ({
   const [sessionXp, setSessionXp] = useState(0);
   const [floatingXp, setFloatingXp] = useState<{ key: number; label: string; positive: boolean } | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [tricksOpen, setTricksOpen] = useState(false);
+  const [userCodes, setUserCodes] = useState<Record<string, string>>({});
+  const [revealedSolutions, setRevealedSolutions] = useState<Record<string, boolean>>({});
 
   // Swipe gesture state
   const [dragX, setDragX] = useState(0);
@@ -98,6 +103,7 @@ export const SwipeQuizPlayer: React.FC<SwipeQuizPlayerProps> = ({
         timeSpentSeconds: timePerQuestion[q.id] ?? 0,
         markedForReview: Boolean(markedReview[q.id]),
         xpEarned: xpMap[q.id] ?? 0,
+        userCode: userCodes[q.id],
       };
     });
 
@@ -201,6 +207,8 @@ export const SwipeQuizPlayer: React.FC<SwipeQuizPlayerProps> = ({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!currentQuestion) return;
+      const activeTag = (document.activeElement?.tagName || '').toLowerCase();
+      if (activeTag === 'textarea' || activeTag === 'input') return;
       if (e.key === 'ArrowRight') {
         if (currentIndex < questions.length - 1) goToIndex(currentIndex + 1);
       } else if (e.key === 'ArrowLeft') {
@@ -228,10 +236,10 @@ export const SwipeQuizPlayer: React.FC<SwipeQuizPlayerProps> = ({
     window.speechSynthesis.speak(utterance);
   };
 
-  // Pointer drag-to-swipe handlers (avoid capturing button/code clicks)
+  // Pointer drag-to-swipe handlers (avoid capturing button/code/textarea clicks)
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
-    if (target.closest('button') || target.closest('pre')) return;
+    if (target.closest('button') || target.closest('pre') || target.closest('textarea')) return;
     dragStartRef.current = { x: e.clientX, y: e.clientY };
     setIsDragging(true);
   };
@@ -287,6 +295,10 @@ export const SwipeQuizPlayer: React.FC<SwipeQuizPlayerProps> = ({
                 ? 'Core CS Fundamentals'
                 : sectionFilter === 'aptitude-lr'
                 ? 'Aptitude, Quant & LR'
+                : sectionFilter === 'verbal'
+                ? 'Verbal Ability'
+                : sectionFilter === 'coding'
+                ? 'Coding & Implementation'
                 : 'Full Assessment'}{' '}
               • {mode === 'practice' ? 'Practice' : 'Timed Exam'}
             </div>
@@ -320,6 +332,21 @@ export const SwipeQuizPlayer: React.FC<SwipeQuizPlayerProps> = ({
             </span>
           </div>
 
+          {quiz.tricks && (
+            <button
+              type="button"
+              onClick={() => setTricksOpen((t) => !t)}
+              className={`flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
+                tricksOpen
+                  ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                  : 'border-amber-500/35 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+              }`}
+            >
+              <Lightbulb className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Tricks</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setPaletteOpen((p) => !p)}
@@ -350,6 +377,35 @@ export const SwipeQuizPlayer: React.FC<SwipeQuizPlayerProps> = ({
           />
         </div>
       </div>
+
+      {/* Tricks Quick-Peek Drawer */}
+      {tricksOpen && quiz.tricks && (
+        <div className="animate-pop-in space-y-3 rounded-2xl border border-amber-500/35 bg-slate-900/95 p-4">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
+              <Lightbulb className="h-4 w-4" />
+              {quiz.tricks.headline}
+            </span>
+            <button
+              type="button"
+              onClick={() => setTricksOpen(false)}
+              className="text-slate-400 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {quiz.tricks.goldenRules.map((rule, i) => (
+              <div
+                key={i}
+                className="rounded-xl border border-slate-800 bg-slate-950/80 p-2.5 text-xs text-slate-300"
+              >
+                {rule}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Question Palette Drawer */}
       {paletteOpen && (
@@ -456,6 +512,10 @@ export const SwipeQuizPlayer: React.FC<SwipeQuizPlayerProps> = ({
                   ? 'Core CS'
                   : currentQuestion.section === 'aptitude-lr'
                   ? 'Aptitude & LR'
+                  : currentQuestion.section === 'verbal'
+                  ? 'Verbal'
+                  : currentQuestion.section === 'coding'
+                  ? 'Subjective Coding'
                   : 'Custom'}
               </span>
             </div>
@@ -502,6 +562,58 @@ export const SwipeQuizPlayer: React.FC<SwipeQuizPlayerProps> = ({
             <pre className="mt-4 overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950 p-4 font-mono text-xs leading-relaxed text-cyan-200 sm:text-sm">
               <code>{currentQuestion.code}</code>
             </pre>
+          )}
+
+          {/* Subjective Coding Workspace */}
+          {currentQuestion.questionType === 'coding' && (
+            <div className="mt-4 space-y-3 rounded-2xl border border-indigo-500/30 bg-slate-950/85 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 text-xs font-bold text-indigo-300">
+                  <Code2 className="h-4 w-4" />
+                  Your Solution Scratchpad (Python / Pseudocode)
+                </span>
+                {currentQuestion.referenceSolution && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRevealedSolutions((prev) => ({
+                        ...prev,
+                        [currentQuestion.id]: !prev[currentQuestion.id],
+                      }))
+                    }
+                    className="rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1 text-[11px] font-semibold text-cyan-300 transition hover:bg-cyan-500/25"
+                  >
+                    {revealedSolutions[currentQuestion.id]
+                      ? 'Hide Reference Solution'
+                      : 'Show Reference Solution'}
+                  </button>
+                )}
+              </div>
+
+              <textarea
+                rows={7}
+                value={userCodes[currentQuestion.id] ?? currentQuestion.code ?? ''}
+                onChange={(e) =>
+                  setUserCodes((prev) => ({
+                    ...prev,
+                    [currentQuestion.id]: e.target.value,
+                  }))
+                }
+                placeholder="Write your implementation here, then verify against the reference solution and mark your readiness below..."
+                className="w-full rounded-xl border border-slate-800 bg-slate-900 p-3 font-mono text-xs leading-relaxed text-emerald-200 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+              />
+
+              {revealedSolutions[currentQuestion.id] && currentQuestion.referenceSolution && (
+                <div className="animate-pop-in space-y-1.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                    Optimal Reference Implementation
+                  </div>
+                  <pre className="overflow-x-auto rounded-xl border border-emerald-500/30 bg-slate-900 p-3 font-mono text-xs text-emerald-200">
+                    <code>{currentQuestion.referenceSolution}</code>
+                  </pre>
+                </div>
+              )}
+            </div>
           )}
 
           {/* Options with Marking Animations */}

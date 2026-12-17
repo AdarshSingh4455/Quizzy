@@ -4,8 +4,9 @@ import { HistoryView } from './components/HistoryView';
 import { ActiveTab, Navbar } from './components/Navbar';
 import { ResultsAnalytics } from './components/ResultsAnalytics';
 import { SwipeQuizPlayer } from './components/SwipeQuizPlayer';
+import { TrickPlaybook } from './components/TrickPlaybook';
 import { UploadStudio } from './components/UploadStudio';
-import { BUILT_IN_QUIZZES } from './data';
+import { BUILT_IN_QUIZZES, MOCK_TEST_QUIZZES, PRACTICE_SET_QUIZZES } from './data';
 import { Question, QuizAttempt, QuizMode, QuizPack, QuizSection, UserProfile } from './types/quiz';
 import {
   deleteCustomQuiz,
@@ -31,6 +32,7 @@ export function App() {
   const [customQuizzes, setCustomQuizzes] = useState<QuizPack[]>(() => loadCustomQuizzes());
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('arena');
+  const [pendingPlaybook, setPendingPlaybook] = useState<ActiveSession | null>(null);
   const [activeSession, setActiveSession] = useState<ActiveSession | null>(null);
   const [viewedResult, setViewedResult] = useState<{
     attempt: QuizAttempt;
@@ -40,17 +42,30 @@ export function App() {
 
   const allQuizzes = useMemo(() => [...BUILT_IN_QUIZZES, ...customQuizzes], [customQuizzes]);
 
-  const startQuiz = (quiz: QuizPack, section: QuizSection | 'all', mode: QuizMode) => {
+  const startQuiz = (
+    quiz: QuizPack,
+    section: QuizSection | 'all',
+    mode: QuizMode,
+    skipPlaybook = false
+  ) => {
     const filtered =
       section === 'all' ? quiz.questions : quiz.questions.filter((q) => q.section === section);
     const numbered = filtered.map((q, idx) => ({ ...q, question_number: idx + 1 }));
-    setViewedResult(null);
-    setActiveSession({
+    const session: ActiveSession = {
       quiz,
       questions: numbered,
       sectionFilter: section,
       mode,
-    });
+    };
+
+    setViewedResult(null);
+    if (!skipPlaybook && quiz.tricks) {
+      setPendingPlaybook(session);
+      setActiveSession(null);
+    } else {
+      setPendingPlaybook(null);
+      setActiveSession(session);
+    }
   };
 
   const handleToggleSound = () => {
@@ -115,6 +130,7 @@ export function App() {
         activeTab={activeTab}
         onTabChange={(tab) => {
           setViewedResult(null);
+          setPendingPlaybook(null);
           setActiveTab(tab);
         }}
         onToggleSound={handleToggleSound}
@@ -132,6 +148,16 @@ export function App() {
             onComplete={handleCompleteQuiz}
             onExit={() => setActiveSession(null)}
           />
+        ) : pendingPlaybook ? (
+          <TrickPlaybook
+            quiz={pendingPlaybook.quiz}
+            mode={pendingPlaybook.mode}
+            onStartNow={() => {
+              setActiveSession(pendingPlaybook);
+              setPendingPlaybook(null);
+            }}
+            onBack={() => setPendingPlaybook(null)}
+          />
         ) : viewedResult ? (
           <ResultsAnalytics
             attempt={viewedResult.attempt}
@@ -146,13 +172,14 @@ export function App() {
                 title: `${viewedResult.quiz.title} (Weak Topics Drill)`,
                 questions: weakQs,
               };
-              startQuiz(drillQuiz, 'all', 'practice');
+              startQuiz(drillQuiz, 'all', 'practice', true);
             }}
             onRetakeAll={() => {
               startQuiz(
                 viewedResult.quiz,
                 viewedResult.attempt.sectionFilter,
-                viewedResult.attempt.mode
+                viewedResult.attempt.mode,
+                true
               );
             }}
           />
@@ -175,7 +202,8 @@ export function App() {
           />
         ) : (
           <Dashboard
-            builtInQuizzes={BUILT_IN_QUIZZES}
+            mockQuizzes={MOCK_TEST_QUIZZES}
+            practiceQuizzes={PRACTICE_SET_QUIZZES}
             customQuizzes={customQuizzes}
             profile={profile}
             onStartQuiz={startQuiz}
