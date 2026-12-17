@@ -1,19 +1,44 @@
-export type QuizSection = 'core-cs' | 'aptitude-lr' | 'custom';
+export type QuizSection = 'core-cs' | 'aptitude-lr' | 'verbal' | 'coding' | 'custom';
 
-export type QuizCategory = 'hcl-mock' | 'hcl-expected' | 'berribot' | 'custom';
+export type QuizCategory =
+  | 'hcl-mock'
+  | 'hcl-expected'
+  | 'berribot'
+  | 'sd-freshers'
+  | 'cs-objective'
+  | 'practice-set'
+  | 'custom';
+
+export type QuizKind = 'mock-test' | 'practice-set';
 
 export type QuizMode = 'practice' | 'exam';
+
+export interface TrickItem {
+  title: string;
+  formula?: string;
+  rule: string;
+  example: string;
+}
+
+export interface TrickGuide {
+  headline: string;
+  summary: string;
+  goldenRules: string[];
+  tricks: TrickItem[];
+}
 
 export interface Question {
   id: string;
   question_number: number;
   topic: string;
   section: QuizSection;
+  questionType?: 'mcq' | 'coding';
   question: string;
   code?: string;
   options: string[];
   answer: string;
   explanation?: string;
+  referenceSolution?: string;
   difficulty?: 'easy' | 'medium' | 'hard';
 }
 
@@ -22,11 +47,13 @@ export interface QuizPack {
   title: string;
   subtitle: string;
   category: QuizCategory;
+  kind?: QuizKind;
   badge: string;
   description: string;
   durationMinutes: number;
   sections: QuizSection[];
   questions: Question[];
+  tricks?: TrickGuide;
   isCustom?: boolean;
   createdAt?: string;
 }
@@ -38,6 +65,7 @@ export interface QuestionResponse {
   timeSpentSeconds: number;
   markedForReview: boolean;
   xpEarned: number;
+  userCode?: string;
 }
 
 export interface TopicPerformance {
