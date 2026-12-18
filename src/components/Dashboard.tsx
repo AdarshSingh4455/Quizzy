@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  BarChart3,
+  BookOpen,
   Bot,
   Brain,
   Calculator,
@@ -19,6 +21,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { QuizMode, QuizPack, QuizSection, UserProfile } from '../types/quiz';
+import { getEffectiveDailyStreak } from '../utils/storage';
 
 interface DashboardProps {
   mockQuizzes: QuizPack[];
@@ -27,8 +30,19 @@ interface DashboardProps {
   profile: UserProfile;
   onStartQuiz: (quiz: QuizPack, section: QuizSection | 'all', mode: QuizMode) => void;
   onOpenUpload: () => void;
+  onOpenLearn: () => void;
+  onOpenAnalytics: () => void;
   onDeleteCustomQuiz: (id: string) => void;
 }
+
+type PracticeTopicFilter =
+  | 'all'
+  | 'blood'
+  | 'distance'
+  | 'coding'
+  | 'percentage'
+  | 'time-work'
+  | 'verbal-lr-quant';
 
 export const Dashboard: React.FC<DashboardProps> = ({
   mockQuizzes,
@@ -37,9 +51,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
   profile,
   onStartQuiz,
   onOpenUpload,
+  onOpenLearn,
+  onOpenAnalytics,
   onDeleteCustomQuiz,
 }) => {
   const [selectedMode, setSelectedMode] = useState<QuizMode>('practice');
+  const [practiceFilter, setPracticeFilter] = useState<PracticeTopicFilter>('all');
   const [sectionSelections, setSectionSelections] = useState<Record<string, QuizSection | 'all'>>({
     'hcl-mock-test': 'core-cs',
     'hcl-expected-2026': 'all',
@@ -48,10 +65,30 @@ export const Dashboard: React.FC<DashboardProps> = ({
     'cs-objective-mock': 'all',
   });
 
+  const dailyStreak = getEffectiveDailyStreak(profile);
+
   const overallAccuracy =
     profile.totalAnswered > 0
       ? Math.round((profile.totalCorrect / profile.totalAnswered) * 100)
       : 0;
+
+  const filteredPracticeQuizzes = useMemo(() => {
+    if (practiceFilter === 'all') return practiceQuizzes;
+    return practiceQuizzes.filter((q) => {
+      if (practiceFilter === 'blood') return q.id.includes('blood-relation');
+      if (practiceFilter === 'distance') return q.id.includes('distance-direction');
+      if (practiceFilter === 'coding') return q.id.includes('coding-decoding');
+      if (practiceFilter === 'percentage') return q.id.includes('percentage');
+      if (practiceFilter === 'time-work') return q.id.includes('time-and-work');
+      return (
+        q.id.includes('verbal') ||
+        q.id.includes('logical') ||
+        q.id.includes('quant') ||
+        q.id.includes('analytical') ||
+        q.id.includes('critical')
+      );
+    });
+  }, [practiceFilter, practiceQuizzes]);
 
   const getCategoryTheme = (quiz: QuizPack) => {
     switch (quiz.category) {
@@ -136,23 +173,45 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <div className="max-w-2xl space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-xs font-semibold text-violet-300">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Gamified Placement Mocks, Topic Trick Playbooks & Custom Studio</span>
+              <span>Gamified Placement Mocks, Bite-Sized 15–25 Q Practice & Learning Hub</span>
             </div>
             <h1 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
               Master Assessments with{' '}
               <span className="bg-gradient-to-r from-violet-400 via-fuchsia-400 to-cyan-400 bg-clip-text text-transparent">
-                Tricks, Swipes & Live Analytics
+                Tricks, Streaks & Live Analytics
               </span>
             </h1>
             <p className="text-sm leading-relaxed text-slate-300 sm:text-base">
-              Attempt full HCL, SD Freshers (MCQ + Subjective Coding), and CS Technical Mock Tests,
-              learn speed shortcuts on dedicated Trick Pages before every Practice Set, or upload your
-              own JSON/CSV resource.
+              Warm up in the Learn tab (2 Qs per pattern), crush focused 15–25 question Practice Sets
+              with Trick Playbooks, or take full HCL, SD Freshers & CS Objective Mock Tests.
             </p>
+            <div className="flex flex-wrap gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={onOpenLearn}
+                className="flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/25"
+              >
+                <BookOpen className="h-4 w-4" />
+                <span>Open Learning Tab (2 Qs / Pattern)</span>
+              </button>
+              <button
+                type="button"
+                onClick={onOpenAnalytics}
+                className="flex items-center gap-1.5 rounded-xl border border-violet-500/40 bg-violet-500/15 px-3.5 py-2 text-xs font-bold text-violet-300 transition hover:bg-violet-500/25"
+              >
+                <BarChart3 className="h-4 w-4" />
+                <span>View Analytics Dashboard</span>
+              </button>
+            </div>
           </div>
 
           {/* Mini Stats */}
-          <div className="grid grid-cols-3 gap-3 sm:gap-4 lg:w-96">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:w-[440px]">
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5 text-center">
+              <Flame className="mx-auto mb-1 h-5 w-5 text-orange-400" fill="currentColor" />
+              <div className="font-display text-xl font-bold text-white">{dailyStreak}d</div>
+              <div className="text-[11px] font-medium text-slate-400">Daily Streak</div>
+            </div>
             <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5 text-center">
               <Trophy className="mx-auto mb-1 h-5 w-5 text-amber-400" />
               <div className="font-display text-xl font-bold text-white">{profile.xp}</div>
@@ -164,7 +223,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <div className="text-[11px] font-medium text-slate-400">Accuracy</div>
             </div>
             <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5 text-center">
-              <Flame className="mx-auto mb-1 h-5 w-5 text-rose-400" />
+              <Sparkles className="mx-auto mb-1 h-5 w-5 text-rose-400" />
               <div className="font-display text-xl font-bold text-white">{profile.quizzesCompleted}</div>
               <div className="text-[11px] font-medium text-slate-400">Tests Done</div>
             </div>
@@ -336,25 +395,53 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
       </section>
 
-      {/* SECTION 2: TOPIC PRACTICE SETS WITH TRICK PLAYBOOKS */}
-      <section className="space-y-4">
+      {/* SECTION 2: TOPIC PRACTICE SETS (15-25 Qs EACH + TRICK PLAYBOOKS) */}
+      <section id="practice-sets" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
-              Topic Practice Sets & Shortcut Trick Playbooks
+              Topic Practice Sets (15–25 Qs/Set + Trick Playbooks)
             </h2>
             <p className="text-xs text-slate-400 sm:text-sm">
-              Every practice set opens a dedicated Trick Page first so you review valid formulas &
-              solving shortcuts before attempting the questions.
+              Every practice set stays strictly between 15 and 25 questions and opens a dedicated
+              Trick Playbook first so you master shortcuts before solving.
             </p>
           </div>
           <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-300">
-            {practiceQuizzes.length} Practice Sets
+            {filteredPracticeQuizzes.length} Sets
           </span>
         </div>
 
+        {/* Topic Filter Pills */}
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              ['all', `All (${practiceQuizzes.length})`],
+              ['coding', 'Coding-Decoding (5 Sets)'],
+              ['percentage', 'Percentage (5 Sets)'],
+              ['distance', 'Distance & Dir (2 Sets)'],
+              ['time-work', 'Time & Work (2 Sets)'],
+              ['blood', 'Blood Relation'],
+              ['verbal-lr-quant', 'Verbal / LR / Quant / AR / CR'],
+            ] as [PracticeTopicFilter, string][]
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setPracticeFilter(key)}
+              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                practiceFilter === key
+                  ? 'bg-amber-500 text-slate-950 shadow-sm'
+                  : 'border border-slate-800 bg-slate-900/80 text-slate-400 hover:text-white'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {practiceQuizzes.map((quiz) => {
+          {filteredPracticeQuizzes.map((quiz) => {
             const theme = getCategoryTheme(quiz);
             return (
               <article
