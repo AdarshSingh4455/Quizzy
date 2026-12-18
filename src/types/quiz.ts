@@ -7,11 +7,14 @@ export type QuizCategory =
   | 'sd-freshers'
   | 'cs-objective'
   | 'practice-set'
+  | 'learning-set'
   | 'custom';
 
 export type QuizKind = 'mock-test' | 'practice-set';
 
 export type QuizMode = 'practice' | 'exam';
+
+export type ThemeMode = 'dark' | 'light';
 
 export interface TrickItem {
   title: string;
@@ -56,6 +59,23 @@ export interface QuizPack {
   tricks?: TrickGuide;
   isCustom?: boolean;
   createdAt?: string;
+}
+
+export interface LearningPattern {
+  patternName: string;
+  conceptNote: string;
+  shortcutFormula: string;
+  questions: Question[];
+}
+
+export interface LearningTrack {
+  id: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  section: QuizSection;
+  description: string;
+  patterns: LearningPattern[];
 }
 
 export interface QuestionResponse {
@@ -104,8 +124,13 @@ export interface UserProfile {
   xp: number;
   level: number;
   bestStreak: number;
+  currentDailyStreak: number;
+  longestDailyStreak: number;
+  lastActiveDate: string | null;
+  activityDates: string[];
   quizzesCompleted: number;
   totalCorrect: number;
   totalAnswered: number;
   soundEnabled: boolean;
+  theme: ThemeMode;
 }
