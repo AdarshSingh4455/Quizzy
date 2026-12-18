@@ -1,0 +1,11 @@
+{
+  "name": "Quizzy — Gamified HCL & Placement Quiz Arena",
+  "short_name": "Quizzy",
+  "description": "Gamified HCL, SD Freshers, Berribot AI & Topic Practice Quiz Arena with Trick Playbooks, Streaks & Performance Analytics.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#020617",
+  "theme_color": "#7c3aed",
+  "categories": ["education", "productivity"]
+}
