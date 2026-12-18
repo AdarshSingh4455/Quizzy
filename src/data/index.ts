@@ -1,4 +1,4 @@
-import { QuizPack } from '../types/quiz';
+import { Question, QuizPack, TrickGuide } from '../types/quiz';
 import { hclMockCoreCsQuestions } from './hclMockCoreCs';
 import { hclMockAptitudeQuestions } from './hclMockAptitude';
 import { hclPredictedQuestions } from './hclPredictedQuiz';
@@ -24,6 +24,52 @@ import {
   criticalReasoningQuestions,
   criticalReasoningTricks,
 } from './practicePastedReasoning';
+
+function splitPracticeSet(config: {
+  baseId: string;
+  baseTitle: string;
+  partLabels: string[];
+  sizes: number[];
+  questions: Question[];
+  tricks: TrickGuide;
+  section: QuizPack['sections'][number];
+  badgePrefix?: string;
+}): QuizPack[] {
+  const {
+    baseId,
+    baseTitle,
+    partLabels,
+    sizes,
+    questions,
+    tricks,
+    section,
+    badgePrefix = 'PRACTICE',
+  } = config;
+
+  let offset = 0;
+  return sizes.map((size, idx) => {
+    const slice = questions.slice(offset, offset + size).map((q, qIdx) => ({
+      ...q,
+      question_number: qIdx + 1,
+    }));
+    offset += size;
+    const partNum = idx + 1;
+    const label = partLabels[idx] ?? `Part ${partNum}`;
+    return {
+      id: `${baseId}-part-${partNum}`,
+      title: `${baseTitle} — Set ${partNum}`,
+      subtitle: `${label} • ${slice.length} Questions`,
+      category: 'practice-set',
+      kind: 'practice-set',
+      badge: `${badgePrefix} • ${slice.length} Qs`,
+      description: `Focused ${slice.length}-question practice module (${label}) with pre-quiz Trick Playbook & worked explanations.`,
+      durationMinutes: Math.max(15, Math.round(slice.length * 1.1)),
+      sections: [section],
+      questions: slice,
+      tricks,
+    };
+  });
+}
 
 export const MOCK_TEST_QUIZZES: QuizPack[] = [
   {
@@ -93,6 +139,7 @@ export const MOCK_TEST_QUIZZES: QuizPack[] = [
   },
 ];
 
+// Every single Practice Set strictly has 15 to 25 questions
 export const PRACTICE_SET_QUIZZES: QuizPack[] = [
   {
     id: 'practice-blood-relation',
@@ -108,62 +155,58 @@ export const PRACTICE_SET_QUIZZES: QuizPack[] = [
     questions: bloodRelationQuestions,
     tricks: bloodRelationTricks,
   },
-  {
-    id: 'practice-distance-direction',
-    title: 'Distance & Direction Practice Set',
-    subtitle: 'Shadows, Net Displacement, Grid & Shortest Path',
-    category: 'practice-set',
-    kind: 'practice-set',
-    badge: 'PRACTICE • 50 Qs',
-    description:
-      'Practice 50 directional reasoning problems including sunrise/sunset shadow puzzles, algebraic paths, circular compass seating, and Pythagorean shortcuts.',
-    durationMinutes: 45,
-    sections: ['aptitude-lr'],
+  ...splitPracticeSet({
+    baseId: 'practice-distance-direction',
+    baseTitle: 'Distance & Direction',
+    partLabels: ['Shadows, Grids & Basic Turns (Q1–25)', 'Pythagorean & Algebraic Paths (Q26–50)'],
+    sizes: [25, 25],
     questions: distanceDirectionQuestions,
     tricks: distanceDirectionTricks,
-  },
-  {
-    id: 'practice-coding-decoding',
-    title: 'Coding & Decoding Practice Set',
-    subtitle: 'Number Codes, Opposite Pairs, Vowel Rules & Sentence Ciphers',
-    category: 'practice-set',
-    kind: 'practice-set',
-    badge: 'PRACTICE • 94 Qs',
-    description:
-      'Comprehensive 94-question drill covering every placement coding-decoding pattern: EJOTY shifts, 27−pos opposites, hybrid vowel/consonant rules, and word substitution.',
-    durationMinutes: 75,
-    sections: ['aptitude-lr'],
+    section: 'aptitude-lr',
+  }),
+  ...splitPracticeSet({
+    baseId: 'practice-coding-decoding',
+    baseTitle: 'Coding & Decoding',
+    partLabels: [
+      'Number & Vowel/Consonant Rules (Q1–20)',
+      'Opposite Sums & Letter Shifts (Q21–40)',
+      'Progressive Shifts & Reversals (Q41–58)',
+      'Sentence & Sorting Ciphers (Q59–76)',
+      'Advanced Hybrid & Block Codes (Q77–94)',
+    ],
+    sizes: [20, 20, 18, 18, 18],
     questions: codingDecodingQuestions,
     tricks: codingDecodingTricks,
-  },
-  {
-    id: 'practice-percentage',
-    title: 'Percentage Mastery Practice Set',
-    subtitle: 'Ratios, Successive %, Elections, Exams, Venn & Price Reduction',
-    category: 'practice-set',
-    kind: 'practice-set',
-    badge: 'PRACTICE • 100 Qs',
-    description:
-      '100 high-yield percentage problems spanning basic fraction conversions, successive population/mensuration changes, election margins, pass-fail Venn diagrams, and income-expenditure.',
-    durationMinutes: 85,
-    sections: ['aptitude-lr'],
+    section: 'aptitude-lr',
+  }),
+  ...splitPracticeSet({
+    baseId: 'practice-percentage',
+    baseTitle: 'Percentage Mastery',
+    partLabels: [
+      'Fractions, Ratios & Successive % (Q1–20)',
+      'Mensuration, Invariance & Growth (Q21–40)',
+      'Election Margin Problems I (Q41–60)',
+      'Elections II & Pass-Mark Margins (Q61–80)',
+      'Venn Diagrams, Price Cuts & Savings (Q81–100)',
+    ],
+    sizes: [20, 20, 20, 20, 20],
     questions: percentageQuestions,
     tricks: percentageTricks,
-  },
-  {
-    id: 'practice-time-and-work',
-    title: 'Time & Work Competitive Practice Set',
-    subtitle: 'LCM Units, Efficiency, Alternate Days, Wages, MDH & Pipes',
-    category: 'practice-set',
-    kind: 'practice-set',
-    badge: 'COMPETITIVE • 30 Qs',
-    description:
-      'Specially crafted competitive-level Time & Work set covering LCM integer units, leaving midway/before finish, alternate days, OR/AND group equations, contractor provisions, √(ab) shortcut, and pipes with leaks.',
-    durationMinutes: 35,
-    sections: ['aptitude-lr'],
+    section: 'aptitude-lr',
+  }),
+  ...splitPracticeSet({
+    baseId: 'practice-time-and-work',
+    baseTitle: 'Time & Work Competitive',
+    partLabels: [
+      'LCM Units, Alternate Days & Wages (Q1–15)',
+      'Provisions, √(ab) & Pipes/Cisterns (Q16–30)',
+    ],
+    sizes: [15, 15],
     questions: timeAndWorkQuestions,
     tricks: timeAndWorkTricks,
-  },
+    section: 'aptitude-lr',
+    badgePrefix: 'COMPETITIVE',
+  }),
   {
     id: 'practice-verbal-reasoning',
     title: 'Verbal Reasoning Practice Set',
