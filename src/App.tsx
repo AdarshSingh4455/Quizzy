@@ -1,12 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { AnalyticsDashboard } from './components/AnalyticsDashboard';
 import { Dashboard } from './components/Dashboard';
 import { HistoryView } from './components/HistoryView';
+import { LearningHub } from './components/LearningHub';
 import { ActiveTab, Navbar } from './components/Navbar';
 import { ResultsAnalytics } from './components/ResultsAnalytics';
 import { SwipeQuizPlayer } from './components/SwipeQuizPlayer';
 import { TrickPlaybook } from './components/TrickPlaybook';
 import { UploadStudio } from './components/UploadStudio';
 import { BUILT_IN_QUIZZES, MOCK_TEST_QUIZZES, PRACTICE_SET_QUIZZES } from './data';
+import { LEARNING_TRACKS } from './data/learningSets';
 import { Question, QuizAttempt, QuizMode, QuizPack, QuizSection, UserProfile } from './types/quiz';
 import {
   deleteCustomQuiz,
@@ -40,7 +43,45 @@ export function App() {
     quiz: QuizPack;
   } | null>(null);
 
-  const allQuizzes = useMemo(() => [...BUILT_IN_QUIZZES, ...customQuizzes], [customQuizzes]);
+  // Sync light/dark theme to <html> element & mobile meta theme-color
+  useEffect(() => {
+    const root = document.documentElement;
+    if (profile.theme === 'light') {
+      root.classList.remove('dark');
+      root.classList.add('light');
+    } else {
+      root.classList.remove('light');
+      root.classList.add('dark');
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', profile.theme === 'light' ? '#f8fafc' : '#020617');
+    }
+  }, [profile.theme]);
+
+  // Always reset scroll position to top on every navigation / quiz open / result transition
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [activeTab, activeSession, pendingPlaybook, viewedResult]);
+
+  const learningQuizPacks = useMemo<QuizPack[]>(() => {
+    return LEARNING_TRACKS.map((track) => ({
+      id: track.id,
+      title: track.title,
+      subtitle: track.subtitle,
+      category: 'learning-set',
+      badge: track.badge,
+      description: track.description,
+      durationMinutes: 15,
+      sections: [track.section],
+      questions: track.patterns.flatMap((p) => p.questions),
+    }));
+  }, []);
+
+  const allQuizzes = useMemo(
+    () => [...BUILT_IN_QUIZZES, ...learningQuizPacks, ...customQuizzes],
+    [customQuizzes, learningQuizPacks]
+  );
 
   const startQuiz = (
     quiz: QuizPack,
@@ -71,6 +112,17 @@ export function App() {
   const handleToggleSound = () => {
     setProfile((prev) => {
       const next = { ...prev, soundEnabled: !prev.soundEnabled };
+      saveProfile(next);
+      return next;
+    });
+  };
+
+  const handleToggleTheme = () => {
+    setProfile((prev) => {
+      const next: UserProfile = {
+        ...prev,
+        theme: prev.theme === 'dark' ? 'light' : 'dark',
+      };
       saveProfile(next);
       return next;
     });
@@ -124,7 +176,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen pb-12 text-slate-100">
+    <div className="min-h-screen pb-24 text-slate-100 md:pb-12">
       <Navbar
         profile={profile}
         activeTab={activeTab}
@@ -134,6 +186,7 @@ export function App() {
           setActiveTab(tab);
         }}
         onToggleSound={handleToggleSound}
+        onToggleTheme={handleToggleTheme}
         isQuizActive={Boolean(activeSession)}
       />
 
@@ -183,6 +236,24 @@ export function App() {
               );
             }}
           />
+        ) : activeTab === 'dashboard' ? (
+          <AnalyticsDashboard
+            profile={profile}
+            attempts={attempts}
+            onInspectAttempt={handleInspectPastAttempt}
+            onGoToArena={() => setActiveTab('arena')}
+          />
+        ) : activeTab === 'learn' ? (
+          <LearningHub
+            soundEnabled={profile.soundEnabled}
+            onStartAsQuiz={(quiz, section, mode) => startQuiz(quiz, section, mode, true)}
+            onGoToPracticeSets={() => {
+              setActiveTab('arena');
+              window.setTimeout(() => {
+                document.getElementById('practice-sets')?.scrollIntoView({ behavior: 'smooth' });
+              }, 80);
+            }}
+          />
         ) : activeTab === 'upload' ? (
           <UploadStudio
             onSaveAndStart={(quiz, mode) => {
@@ -208,6 +279,8 @@ export function App() {
             profile={profile}
             onStartQuiz={startQuiz}
             onOpenUpload={() => setActiveTab('upload')}
+            onOpenLearn={() => setActiveTab('learn')}
+            onOpenAnalytics={() => setActiveTab('dashboard')}
             onDeleteCustomQuiz={handleDeleteCustomQuiz}
           />
         )}
