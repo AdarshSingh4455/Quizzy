@@ -1,12 +1,12 @@
 import React from 'react';
 import {
-  BarChart3,
   BookOpen,
   Flame,
-  History,
+  Home,
   Moon,
   Sparkles,
   Sun,
+  Target,
   Trophy,
   Upload,
   Volume2,
@@ -17,7 +17,7 @@ import { UserProfile } from '../types/quiz';
 import { calculateLevelFromXp } from '../utils/analytics';
 import { getEffectiveDailyStreak } from '../utils/storage';
 
-export type ActiveTab = 'arena' | 'dashboard' | 'learn' | 'upload' | 'history';
+export type ActiveTab = 'home' | 'mock' | 'practice' | 'learn' | 'upload' | 'history';
 
 interface NavbarProps {
   profile: UserProfile;
@@ -29,11 +29,11 @@ interface NavbarProps {
 }
 
 const NAV_ITEMS: { id: ActiveTab; label: string; shortLabel: string; icon: React.ReactNode }[] = [
-  { id: 'arena', label: 'Arena', shortLabel: 'Arena', icon: <Sparkles className="h-4 w-4" /> },
-  { id: 'dashboard', label: 'Dashboard', shortLabel: 'Stats', icon: <BarChart3 className="h-4 w-4" /> },
+  { id: 'home', label: 'Home', shortLabel: 'Home', icon: <Home className="h-4 w-4" /> },
+  { id: 'mock', label: 'Mock Tests', shortLabel: 'Mock', icon: <Target className="h-4 w-4" /> },
+  { id: 'practice', label: 'Practice', shortLabel: 'Practice', icon: <Sparkles className="h-4 w-4" /> },
   { id: 'learn', label: 'Learn', shortLabel: 'Learn', icon: <BookOpen className="h-4 w-4" /> },
   { id: 'upload', label: 'Upload', shortLabel: 'Upload', icon: <Upload className="h-4 w-4" /> },
-  { id: 'history', label: 'History', shortLabel: 'History', icon: <History className="h-4 w-4" /> },
 ];
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -55,7 +55,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Brand */}
           <button
             type="button"
-            onClick={() => !isQuizActive && onTabChange('arena')}
+            onClick={() => !isQuizActive && onTabChange('home')}
             className="group flex items-center gap-2.5 text-left focus:outline-none"
           >
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-cyan-500 shadow-lg shadow-violet-500/25 transition-transform group-hover:scale-105 sm:h-10 sm:w-10">

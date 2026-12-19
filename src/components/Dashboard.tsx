@@ -24,6 +24,7 @@ import { QuizMode, QuizPack, QuizSection, UserProfile } from '../types/quiz';
 import { getEffectiveDailyStreak } from '../utils/storage';
 
 interface DashboardProps {
+  view?: 'mock' | 'practice' | 'all';
   mockQuizzes: QuizPack[];
   practiceQuizzes: QuizPack[];
   customQuizzes: QuizPack[];
@@ -45,6 +46,7 @@ type PracticeTopicFilter =
   | 'verbal-lr-quant';
 
 export const Dashboard: React.FC<DashboardProps> = ({
+  view = 'all',
   mockQuizzes,
   practiceQuizzes,
   customQuizzes,
@@ -55,6 +57,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onOpenAnalytics,
   onDeleteCustomQuiz,
 }) => {
+  const showMocks = view === 'all' || view === 'mock';
+  const showPractice = view === 'all' || view === 'practice';
   const [selectedMode, setSelectedMode] = useState<QuizMode>('practice');
   const [practiceFilter, setPracticeFilter] = useState<PracticeTopicFilter>('all');
   const [sectionSelections, setSectionSelections] = useState<Record<string, QuizSection | 'all'>>({
@@ -274,6 +278,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       </section>
 
       {/* SECTION 1: MOCK TESTS */}
+      {showMocks && (
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -394,8 +399,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
           })}
         </div>
       </section>
+      )}
 
       {/* SECTION 2: TOPIC PRACTICE SETS (15-25 Qs EACH + TRICK PLAYBOOKS) */}
+      {showPractice && (
       <section id="practice-sets" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -487,8 +494,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
           })}
         </div>
       </section>
+      )}
 
       {/* SECTION 3: CUSTOM UPLOADED QUIZZES */}
+      {showMocks && (
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
@@ -569,6 +578,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         )}
       </section>
+      )}
     </div>
   );
 };
