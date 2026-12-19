@@ -11,6 +11,7 @@
     "apk:open": "npx cap open android"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "canvas-confetti": "^1.9.3",
     "lucide-react": "^0.475.0",
     "react": "^19.0.0",
