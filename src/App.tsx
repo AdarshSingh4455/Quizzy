@@ -9,9 +9,16 @@ import { SwipeQuizPlayer } from './components/SwipeQuizPlayer';
 import { TrickPlaybook } from './components/TrickPlaybook';
 import { UploadStudio } from './components/UploadStudio';
 import { BUILT_IN_QUIZZES, MOCK_TEST_QUIZZES, PRACTICE_SET_QUIZZES } from './data';
-import { LEARNING_TRACKS } from './data/learningSets';
+import { LEARN_CATEGORIES } from './data/learningSets';
+import {
+  fetchAttemptsFromSupabase,
+  fetchCustomQuizzesFromSupabase,
+  fetchProfileFromSupabase,
+} from './services/quizSync';
 import { Question, QuizAttempt, QuizMode, QuizPack, QuizSection, UserProfile } from './types/quiz';
 import {
+  cacheAttemptsLocally,
+  cacheCustomQuizzesLocally,
   deleteCustomQuiz,
   loadAttempts,
   loadCustomQuizzes,
@@ -34,7 +41,7 @@ export function App() {
   const [attempts, setAttempts] = useState<QuizAttempt[]>(() => loadAttempts());
   const [customQuizzes, setCustomQuizzes] = useState<QuizPack[]>(() => loadCustomQuizzes());
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('arena');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('home');
   const [pendingPlaybook, setPendingPlaybook] = useState<ActiveSession | null>(null);
   const [activeSession, setActiveSession] = useState<ActiveSession | null>(null);
   const [viewedResult, setViewedResult] = useState<{
@@ -64,18 +71,51 @@ export function App() {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [activeTab, activeSession, pendingPlaybook, viewedResult]);
 
+  // Sync from Supabase on mount if configured (falls back gracefully to localStorage)
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetchProfileFromSupabase(),
+      fetchAttemptsFromSupabase(),
+      fetchCustomQuizzesFromSupabase(),
+    ])
+      .then(([remoteProfile, remoteAttempts, remoteCustom]) => {
+        if (!active) return;
+        if (remoteProfile && remoteProfile.xp >= profile.xp) {
+          setProfile(remoteProfile);
+          saveProfile(remoteProfile);
+        }
+        if (remoteAttempts && remoteAttempts.length > attempts.length) {
+          setAttempts(remoteAttempts);
+          cacheAttemptsLocally(remoteAttempts);
+        }
+        if (remoteCustom && remoteCustom.length > customQuizzes.length) {
+          setCustomQuizzes(remoteCustom);
+          cacheCustomQuizzesLocally(remoteCustom);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const learningQuizPacks = useMemo<QuizPack[]>(() => {
-    return LEARNING_TRACKS.map((track) => ({
-      id: track.id,
-      title: track.title,
-      subtitle: track.subtitle,
-      category: 'learning-set',
-      badge: track.badge,
-      description: track.description,
-      durationMinutes: 15,
-      sections: [track.section],
-      questions: track.patterns.flatMap((p) => p.questions),
-    }));
+    return LEARN_CATEGORIES.flatMap((cat) =>
+      cat.subcategories.flatMap((sub) =>
+        sub.sets.map((s) => ({
+          id: s.id,
+          title: s.title,
+          subtitle: `${cat.title} • ${sub.title}`,
+          category: 'learning-set' as const,
+          badge: `LEARN • ${s.questions.length} Qs`,
+          description: s.directions,
+          durationMinutes: s.durationMinutes,
+          sections: [cat.section],
+          questions: s.questions,
+        }))
+      )
+    );
   }, []);
 
   const allQuizzes = useMemo(
@@ -217,7 +257,7 @@ export function App() {
             questions={viewedResult.questions}
             onBackToArena={() => {
               setViewedResult(null);
-              setActiveTab('arena');
+              setActiveTab('home');
             }}
             onRetryWeakQuestions={(weakQs) => {
               const drillQuiz: QuizPack = {
@@ -236,23 +276,19 @@ export function App() {
               );
             }}
           />
-        ) : activeTab === 'dashboard' ? (
+        ) : activeTab === 'home' ? (
           <AnalyticsDashboard
             profile={profile}
             attempts={attempts}
             onInspectAttempt={handleInspectPastAttempt}
-            onGoToArena={() => setActiveTab('arena')}
+            onGoToArena={() => setActiveTab('mock')}
+            onNavigate={(tab) => setActiveTab(tab)}
           />
         ) : activeTab === 'learn' ? (
           <LearningHub
             soundEnabled={profile.soundEnabled}
             onStartAsQuiz={(quiz, section, mode) => startQuiz(quiz, section, mode, true)}
-            onGoToPracticeSets={() => {
-              setActiveTab('arena');
-              window.setTimeout(() => {
-                document.getElementById('practice-sets')?.scrollIntoView({ behavior: 'smooth' });
-              }, 80);
-            }}
+            onGoToPracticeSets={() => setActiveTab('practice')}
           />
         ) : activeTab === 'upload' ? (
           <UploadStudio
@@ -262,17 +298,18 @@ export function App() {
             }}
             onSaveOnly={(quiz) => {
               handleSaveCustomQuiz(quiz);
-              setActiveTab('arena');
+              setActiveTab('mock');
             }}
           />
         ) : activeTab === 'history' ? (
           <HistoryView
             attempts={attempts}
             onInspectAttempt={handleInspectPastAttempt}
-            onGoToArena={() => setActiveTab('arena')}
+            onGoToArena={() => setActiveTab('mock')}
           />
         ) : (
           <Dashboard
+            view={activeTab === 'practice' ? 'practice' : 'mock'}
             mockQuizzes={MOCK_TEST_QUIZZES}
             practiceQuizzes={PRACTICE_SET_QUIZZES}
             customQuizzes={customQuizzes}
@@ -280,7 +317,7 @@ export function App() {
             onStartQuiz={startQuiz}
             onOpenUpload={() => setActiveTab('upload')}
             onOpenLearn={() => setActiveTab('learn')}
-            onOpenAnalytics={() => setActiveTab('dashboard')}
+            onOpenAnalytics={() => setActiveTab('home')}
             onDeleteCustomQuiz={handleDeleteCustomQuiz}
           />
         )}

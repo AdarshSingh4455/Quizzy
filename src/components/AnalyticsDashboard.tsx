@@ -3,13 +3,16 @@ import {
   Activity,
   Award,
   BarChart3,
+  BookOpen,
   Clock,
   Flame,
+  History,
   PieChart,
   Sparkles,
   Target,
   TrendingUp,
   Trophy,
+  Upload,
   Zap,
 } from 'lucide-react';
 import { QuizAttempt, UserProfile } from '../types/quiz';
@@ -21,6 +24,7 @@ interface AnalyticsDashboardProps {
   attempts: QuizAttempt[];
   onInspectAttempt: (attempt: QuizAttempt) => void;
   onGoToArena: () => void;
+  onNavigate?: (tab: 'mock' | 'practice' | 'learn' | 'upload' | 'history') => void;
 }
 
 export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
@@ -28,6 +32,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
   attempts,
   onInspectAttempt,
   onGoToArena,
+  onNavigate,
 }) => {
   const levelInfo = calculateLevelFromXp(profile.xp);
   const dailyStreak = getEffectiveDailyStreak(profile);
@@ -184,6 +189,67 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           <span>Start New Session</span>
         </button>
       </section>
+
+      {/* Quick Launch Hub */}
+      {onNavigate && (
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <button
+            type="button"
+            onClick={() => onNavigate('mock')}
+            className="flex items-center gap-3 rounded-2xl border border-violet-500/35 bg-violet-500/10 p-3.5 text-left transition hover:border-violet-400"
+          >
+            <Target className="h-5 w-5 shrink-0 text-violet-400" />
+            <div>
+              <div className="text-xs font-bold text-white">Mock Tests</div>
+              <div className="text-[11px] text-slate-400">HCL & CS Full Mocks</div>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('practice')}
+            className="flex items-center gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-3.5 text-left transition hover:border-amber-400"
+          >
+            <Sparkles className="h-5 w-5 shrink-0 text-amber-400" />
+            <div>
+              <div className="text-xs font-bold text-white">Practice Sets</div>
+              <div className="text-[11px] text-slate-400">Mixed Topic Drills</div>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('learn')}
+            className="flex items-center gap-3 rounded-2xl border border-cyan-500/35 bg-cyan-500/10 p-3.5 text-left transition hover:border-cyan-400"
+          >
+            <BookOpen className="h-5 w-5 shrink-0 text-cyan-400" />
+            <div>
+              <div className="text-xs font-bold text-white">Learn Folders</div>
+              <div className="text-[11px] text-slate-400">7 Categories • 100+ Topics</div>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('upload')}
+            className="flex items-center gap-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 text-left transition hover:border-emerald-400"
+          >
+            <Upload className="h-5 w-5 shrink-0 text-emerald-400" />
+            <div>
+              <div className="text-xs font-bold text-white">Upload Studio</div>
+              <div className="text-[11px] text-slate-400">JSON / CSV / Text</div>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('history')}
+            className="col-span-2 flex items-center gap-3 rounded-2xl border border-slate-700 bg-slate-900/80 p-3.5 text-left transition hover:border-slate-500 sm:col-span-1"
+          >
+            <History className="h-5 w-5 shrink-0 text-slate-300" />
+            <div>
+              <div className="text-xs font-bold text-white">Past History</div>
+              <div className="text-[11px] text-slate-400">{attempts.length} Attempts</div>
+            </div>
+          </button>
+        </section>
+      )}
 
       {/* 6 KPI Cards */}
       <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
