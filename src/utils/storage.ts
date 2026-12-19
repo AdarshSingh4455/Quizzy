@@ -1,4 +1,10 @@
 import { QuizAttempt, QuizPack, UserProfile } from '../types/quiz';
+import {
+  deleteCustomQuizFromSupabase,
+  syncAttemptToSupabase,
+  syncCustomQuizToSupabase,
+  syncProfileToSupabase,
+} from '../services/quizSync';
 import { calculateLevelFromXp } from './analytics';
 
 const STORAGE_KEYS = {
@@ -67,6 +73,7 @@ export function saveProfile(profile: UserProfile): void {
   } catch {
     // Ignore storage quota errors gracefully
   }
+  syncProfileToSupabase(profile).catch(() => {});
 }
 
 export function recordAttemptToProfile(profile: UserProfile, attempt: QuizAttempt): UserProfile {
@@ -123,7 +130,16 @@ export function saveAttempt(attempt: QuizAttempt): QuizAttempt[] {
   } catch {
     // Ignore storage quota errors
   }
+  syncAttemptToSupabase(attempt).catch(() => {});
   return next;
+}
+
+export function cacheAttemptsLocally(attempts: QuizAttempt[]): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.ATTEMPTS, JSON.stringify(attempts.slice(0, 50)));
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
 export function loadCustomQuizzes(): QuizPack[] {
@@ -145,6 +161,7 @@ export function saveCustomQuiz(quiz: QuizPack): QuizPack[] {
   } catch {
     // Ignore storage quota errors
   }
+  syncCustomQuizToSupabase(quiz).catch(() => {});
   return next;
 }
 
@@ -156,5 +173,14 @@ export function deleteCustomQuiz(quizId: string): QuizPack[] {
   } catch {
     // Ignore storage quota errors
   }
+  deleteCustomQuizFromSupabase(quizId).catch(() => {});
   return next;
+}
+
+export function cacheCustomQuizzesLocally(quizzes: QuizPack[]): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.CUSTOM_QUIZZES, JSON.stringify(quizzes));
+  } catch {
+    // Ignore storage quota errors
+  }
 }
