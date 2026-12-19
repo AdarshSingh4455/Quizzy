@@ -757,3 +757,6 @@ export const LEARNING_TRACKS: LearningTrack[] = [
     ],
   },
 ];
+
+import { buildLearnCategories } from './learnSetsExtra';
+export const LEARN_CATEGORIES = buildLearnCategories();
