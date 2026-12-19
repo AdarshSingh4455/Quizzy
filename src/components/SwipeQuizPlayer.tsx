@@ -28,6 +28,7 @@ import {
 } from '../types/quiz';
 import { buildQuizAttempt, calculateQuestionXp } from '../utils/analytics';
 import { sfx } from '../utils/sound';
+import { DiagramRenderer } from './DiagramRenderer';
 
 interface SwipeQuizPlayerProps {
   quiz: QuizPack;
@@ -556,6 +557,13 @@ export const SwipeQuizPlayer: React.FC<SwipeQuizPlayerProps> = ({
           <h2 className="whitespace-pre-line text-base font-semibold leading-relaxed text-white sm:text-lg">
             {currentQuestion.question}
           </h2>
+
+          {/* Interactive SVG Chart / Visual Pattern */}
+          {currentQuestion.chart && (
+            <div className="mt-4">
+              <DiagramRenderer chart={currentQuestion.chart} />
+            </div>
+          )}
 
           {/* Code Block */}
           {currentQuestion.code && (
